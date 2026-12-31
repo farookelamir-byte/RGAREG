@@ -227,11 +227,22 @@ put(glove,new THREE.CylinderGeometry(.16,.15,.16,18),white).rotation.x=Math.PI/2
 put(glove,ball(.27),red,new THREE.Vector3(0,0,.23)).scale.set(1,1.02,1.18);
 put(glove,ball(.12),red,new THREE.Vector3(-side*.23,.03,.19)).scale.set(.85,.9,1.35);
 const hand=new THREE.Mesh(ball(.13),skin);hand.position.copy(f).multiplyScalar(l2+.12*gs);hand.visible=false;fore.add(hand);g.userData={upper,fore,E,u,f,glove,hand};return g}
+function cactusFace(pos,nor,col){
+const lin=h=>[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2)),N=16;
+const blob=(x,y,z,rx,ry,rz,a,h)=>{const c=lin(h),ca=Math.cos(a),sa=Math.sin(a),
+P=(u,v)=>{const t=u/N*Math.PI,q=v/N*2*Math.PI,d=[Math.sin(t)*Math.cos(q),Math.cos(t),Math.sin(t)*Math.sin(q)],px=d[0]*rx,py=d[1]*ry,nx=d[0]/rx,ny=d[1]/ry,nz=d[2]/rz,l=Math.hypot(nx,ny,nz);
+return[[x+px*ca-py*sa,y+px*sa+py*ca,z+d[2]*rz],[(nx*ca-ny*sa)/l,(nx*sa+ny*ca)/l,nz/l]]};
+for(let u=0;u<N;u++)for(let v=0;v<N;v++){const A=P(u,v),B=P(u+1,v),C=P(u+1,v+1),D=P(u,v+1);for(const[p,n]of[A,C,B,A,D,C]){pos.push(...p);nor.push(...n);col.push(...c)}}};
+for(const s of[-1,1]){blob(s*.21,1.62,.51,.15,.165,.075,0,'#ffffff');blob(s*.19,1.6,.58,.072,.085,.03,0,'#1c0d0a');blob(s*.165,1.635,.61,.022,.025,.012,0,'#ffffff');
+blob(s*.22,1.82,.5,.19,.043,.07,s*.38,'#1f3d0c');blob(s*.36,1.42,.5,.075,.045,.035,0,'#ff7a7a')}
+blob(0,1.31,.53,.21,.095,.055,0,'#3a0d0d');blob(0,1.355,.575,.15,.032,.022,0,'#ffffff');blob(0,1.265,.565,.09,.032,.022,0,'#e8485a');
+}
 function chGeo(c,k){const id=c*5+k;if(GD.has(id))return GD.get(id);const d=CHD[c],e=d.p[k];let geo=null;if(e){
 const P=new Int16Array(bin(e[0]).buffer),C=bin(e[1]),I=noHands(P,new Uint16Array(bin(e[2]).buffer),id),V=i=>new THREE.Vector3(P[i*3],P[i*3+1],P[i*3+2]).divideScalar(8000),
 pal=d.c.map(h=>new THREE.Color(h).convertSRGBToLinear()),fn=[],adj=new Map(),key=i=>P[i*3]+','+P[i*3+1]+','+P[i*3+2]+','+C[i];
 for(let f=0;f<I.length;f+=3){const a=V(I[f]),n=V(I[f+1]).sub(a).cross(V(I[f+2]).sub(a));fn.push(n);for(let j=0;j<3;j++){const q=key(I[f+j]);(adj.get(q)||adj.set(q,[]).get(q)).push(n)}}
-const pos=[],nor=[],col=[];for(let f=0;f<I.length;f++){const i=I[f],own=fn[f/3|0].clone().normalize(),s=new THREE.Vector3();for(const n of adj.get(key(i)))if(n.clone().normalize().dot(own)>.55)s.add(n);s.normalize();const v=V(i),q=pal[C[i]];pos.push(v.x,v.y,v.z);nor.push(s.x,s.y,s.z);col.push(q.r,q.g,q.b)}
+const pos=[],nor=[],col=[];for(let f=0;f<I.length;f++){const i=I[f],own=fn[f/3|0].clone().normalize(),s=new THREE.Vector3();for(const n of adj.get(key(i)))if(n.clone().normalize().dot(own)>.55)s.add(n);s.normalize();const v=V(i),q=pal[id==35&&C[i]==3?0:C[i]];pos.push(v.x,v.y,v.z);nor.push(s.x,s.y,s.z);col.push(q.r,q.g,q.b)}
+if(id==35)cactusFace(pos,nor,col);
 geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3))}
 GD.set(id,geo);return geo}
 CHD.forEach(d=>d.c=d.c.map(x=>{const c=new THREE.Color(x),h={};c.getHSL(h);c.setHSL(h.h,Math.min(1,h.s*1.35),h.l>.06&&h.l<.85?Math.min(.85,h.l*1.08):h.l);return '#'+c.getHexString()}));
@@ -265,15 +276,19 @@ f.pk=f.pk||[0,0];
 for(let k=1;k<5;k++){const r=RIG[k],o=f.skp[k],side=Math.sign(r[0]),arm=k<3;let lq=new THREE.Quaternion(),fz=0,fy=0,s=1;
 if(arm){const n=k==2?0:1,on=lim&&f.punch>0&&f.arm==n;f.pk[n]+=((on?1:0)-f.pk[n])*ease(on?28:11);const p=f.pk[n],
 rest=armDir(side);
-lq.setFromEuler(new THREE.Euler(-side*sw*.9+Math.sin(now*2.6+side)*.05,0,0));
+const J=(f.jt||(f.jt=[{},{}]))[n],dt=Math.min(.033,Math.max(0,now-(J.t??now)));J.t=now;
+const spring=(k,v,to,K,D)=>{J[v]=(J[v]||0)+((to-(J[k]||0))*K-(J[v]||0)*D)*dt;return J[k]=Math.max(-1.3,Math.min(1.3,(J[k]||0)+J[v]*dt))};
+const sx=spring('x','vx',-side*sw*1.2-f.spd*.25,55,4),sz=spring('z','vz',side*(f.spd*.3+Math.sin(now*2.1+side)*.08),40,3.5),ex=spring('e','ve',-(J.vx||0)*.22-f.spd*.2,38,3);
+lq.setFromEuler(new THREE.Euler(sx,0,sz));
+if(on){if(J.p0==null)J.p0=now}else J.p0=null;const ang=1.5-2*Math.min(1,(now-(J.p0??now))/.26);
 if(lim&&(f.hold||f.bomb))lq.setFromUnitVectors(rest,new THREE.Vector3(side*.45,1,.35).normalize());
-lq.slerp(new THREE.Quaternion().setFromUnitVectors(rest,new THREE.Vector3(-side*.1,.05,1).normalize()),p);
+lq.slerp(new THREE.Quaternion().setFromUnitVectors(rest,new THREE.Vector3(side*Math.sin(on?ang:-.5),.08,Math.cos(on?ang:-.5)).normalize()),p);
 if(FL&&!lim&&!gun7())lq.setFromUnitVectors(rest,f.pts[3+n].p.clone().sub(f.pts[1].p).normalize().applyQuaternion(f.sq.clone().invert()));
-fz=p*.42;s=1+p*.4;
+fz=p*.25;s=1+p*.15;
 // elbow: loose and swinging at rest, straight when punching or lifting
-const A=o.userData.arm,st=Math.max(p,lim&&(f.hold||f.bomb)?1:0),I=new THREE.Quaternion(),qu=I.clone().slerp(new THREE.Quaternion().setFromUnitVectors(A.u,rest),st),
+const A=o.userData.arm,st=Math.max(p*.45,lim&&(f.hold||f.bomb)?1:0),I=new THREE.Quaternion(),qu=I.clone().slerp(new THREE.Quaternion().setFromUnitVectors(A.u,rest),st),
 loose=new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(now*(FL?2.8:3.1)+side*1.3)*(FL?.28:.13)-Math.max(0,side*sw)*(FL?1.1:.7),0,side*Math.sin(now*2.3+side)*(FL?.22:.08)));
-A.upper.quaternion.copy(qu);A.fore.position.copy(A.E).applyQuaternion(qu);A.fore.quaternion.copy(loose.slerp(new THREE.Quaternion().setFromUnitVectors(A.f,rest),st));
+A.upper.quaternion.copy(qu);A.fore.position.copy(A.E).applyQuaternion(qu);loose.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(ex,0,-side*(J.z||0)*.6)));A.fore.quaternion.copy(loose.slerp(new THREE.Quaternion().setFromUnitVectors(A.f,rest),st));
 }
 else{const a=side*sw;lq.setFromEuler(new THREE.Euler(a*.75,0,0));fy=Math.max(0,-a)*.18;if(!lim){const d=f.pts[k==3?6:5].p.clone().sub(hip).normalize().applyQuaternion(f.sq.clone().invert());lq.setFromUnitVectors(new THREE.Vector3(side*.3,-1,0).normalize(),d)}}
 o.quaternion.copy(q).multiply(lq);o.position.copy(at(arm?side*f.sx:r[0],r[1]+fy,fz));o.scale.setScalar(s);
@@ -744,25 +759,29 @@ if(s.e&&s.e[0]!=seen){seen=s.e[0];const m=mesh(new THREE.SphereGeometry(1,16,12)
 booms=booms.filter(b=>{b.t+=1/60;b.m.scale.setScalar(.5+b.t*7);b.m.material.opacity=1-b.t*2.5;if(b.t>.4){S.remove(b.m);return false}return true});
 msg.textContent=s.go?String(s.m||''):'Wait for the host to start';
 if(mine<0)hud.textContent='Spectating';else showHud(mine,+(s.f[mine]||[])[1]||0)}
-function p2p(name){return new Promise((ok,no)=>{const own=name=='g'+code,id='rgareg-'+name,pr=own?new Peer(id):new Peer();let mine={},cs=[],done=false;
-const room={presence(v){mine=v;cs.forEach(c=>c.open&&c.send(v));return Promise.resolve()},peers:()=>[{sameTab:true,kind:'viewer',peer:pr.id,presence:mine},...cs.map(c=>({sameTab:false,kind:'viewer',peer:c.peer,presence:c.last||{}}))],leave(){pr.destroy()}};
-const add=c=>{c.on('open',()=>{cs.push(c);if(!own){done=true;ok(room)}});c.on('data',d=>{if(d&&typeof d=='object')c.last=d});c.on('close',()=>cs=cs.filter(x=>x!==c))};
-pr.on('open',()=>{if(own){done=true;ok(room)}else add(pr.connect(id,{serialization:'json'}))});if(own)pr.on('connection',add);
+function p2p(name){return new Promise((ok,no)=>{const own=name=='g'+code,id='rgareg-'+name,pr=own?new Peer(id):new Peer();let mine={},cs=[],done=false,left=false;const banned=new Set(),lose=w=>{if(!left){left=true;pr.destroy();room.onlost&&room.onlost(w)}},refuse=(c,w)=>c.on('open',()=>{c.send({bye:w});setTimeout(()=>c.close(),500)});
+const room={presence(v){mine=v;cs.forEach(c=>c.open&&c.send(v));return Promise.resolve()},peers:()=>[{sameTab:true,kind:'viewer',peer:pr.id,presence:mine},...cs.map(c=>({sameTab:false,kind:'viewer',peer:c.peer,presence:c.last||{}}))],leave(){left=true;pr.destroy()},kick(id){const c=cs.find(c=>c.peer==id);if(!c)return;banned.add(id);cs=cs.filter(x=>x!==c);c.send({bye:'kicked'});setTimeout(()=>c.close(),500)}};
+const add=c=>{c.on('open',()=>{cs.push(c);if(own&&mine.h)c.send(mine);if(!own){done=true;ok(room)}});c.on('data',d=>{if(!d||typeof d!='object')return;if(!own&&d.bye)return lose(d.bye);if(!banned.has(c.peer))c.last=d});c.on('close',()=>{cs=cs.filter(x=>x!==c);if(!own&&done)lose('closed')})};
+pr.on('open',()=>{if(own){done=true;ok(room)}else add(pr.connect(id,{serialization:'json'}))});if(own)pr.on('connection',c=>banned.has(c.peer)?refuse(c,'kicked'):cs.length>=5?refuse(c,'full'):add(c));
 const re=()=>{if(!pr.destroyed&&pr.disconnected)pr.reconnect()};pr.on('disconnected',()=>setTimeout(re,1000));document.addEventListener('visibilitychange',re);
 pr.on('error',e=>{if(!done)no(e)});setTimeout(()=>{if(!done){pr.destroy();no(new Error('timeout'))}},12000)})}
-async function enter(c){const n=await api.join('g'+c);if(net&&net!==n)await net.leave();net=n}
+async function enter(c){const n=await api.join('g'+c);if(net&&net!==n)await net.leave();net=n;n.onlost=w=>{try{sessionStorage.setItem('note',w=='full'?'That room is full (6 players)':w=='kicked'?'The host removed you from the room':'The host left or the connection dropped. Join again with their code')}catch(e){}location.replace(location.pathname)}}
 (async()=>{api=window.Peer?{join:p2p}:null;
 if(!api){$('st').textContent='Online play is not available here, play vs bots';return}
 let err;for(let n=0;n<3;n++){try{await enter(code);err=null;break}catch(e){err=e;code=newCode();$('code').textContent=code}}
 if(err){$('st').textContent='Connection failed ('+(err.type||err.message)+'), refresh the page';return}
 try{sessionStorage.setItem('room',code)}catch(e){}
 const r=new URLSearchParams(location.search).get('r');if(/^\d{4}$/.test(r||'')&&r!=code){$('in').value=r;$('join').onclick()}
-setInterval(()=>{const h=others().some(p=>p.presence.h);$('st').textContent=guest?(h?'✅ You are in room '+$('in').value+', waiting for the host':'⚠️ Disconnected, refresh the page'):'With you: '+others().filter(p=>p.presence.i).length},500)})();
+let note='';try{note=sessionStorage.getItem('note')||'';sessionStorage.removeItem('note')}catch(e){}
+if(note){const t=document.createElement('div');t.textContent=note;t.style.cssText='position:fixed;top:12%;left:8%;right:8%;z-index:99;background:#000d;color:#fff;border-radius:12px;padding:12px;text-align:center;font:700 14px system-ui';document.body.append(t);setTimeout(()=>t.remove(),6000)}
+const kl=document.createElement('div');kl.style.cssText='display:flex;gap:6px;flex-wrap:wrap';$('st').after(kl);let kk='';
+setInterval(()=>{const g=guest?[]:others().filter(p=>p.presence.i),k=g.map(p=>p.peer+p.presence.i.n).join();if(k==kk)return;kk=k;kl.replaceChildren(...g.map(p=>{const b=document.createElement('button');b.textContent='✕ Kick '+String(p.presence.i.n||'Player').slice(0,10);b.onclick=()=>net.kick(p.peer);return b}))},500);
+setInterval(()=>{const h=others().some(p=>p.presence.h);$('st').textContent=guest?(h?'✅ You are in room '+$('in').value+', waiting for the host':'⏳ في انتظار صاحب الغرفة… خليه يفتح اللعبة وما يطلعش منها'):'With you: '+others().filter(p=>p.presence.i).length},500)})();
 $('play').onclick=()=>$('go').click();
 $('go').onclick=()=>{playing=true;$('lob').style.display='none'};
-$('join').onclick=async()=>{const c=$('in').value.trim();if(!api||!/^\d{4}$/.test(c)||c==code){$('st').textContent='Enter your friend code, 4 digits';return}
-$('st').textContent='Joining the room…';msg.textContent='Joining…';
-try{guest=true;hostGo=null;lost=0;heard=0;seen=0;await enter(c);$('lob').style.display='none';$('play').textContent='▶ Back to game'}catch(e){guest=false;msg.textContent='';$('lob').style.display='';$('st').textContent='Could not join ('+(e.type||e.message)+'), make sure your friend has the page open and retry'}};
+let joining=false;$('join').onclick=async()=>{if(joining||guest)return;const c=$('in').value.trim();if(!api||!/^\d{4}$/.test(c)||c==code){$('st').textContent='Enter your friend code, 4 digits';return}
+joining=true;$('st').textContent='Joining the room…';msg.textContent='Joining…';
+try{guest=true;hostGo=null;lost=0;heard=0;seen=0;await enter(c);$('lob').style.display='none';$('play').textContent='▶ Back to game'}catch(e){guest=false;msg.textContent='';$('lob').style.display='';$('st').textContent='Could not join ('+(e.type||e.message)+'), make sure your friend has the page open and retry'}joining=false};
 $('inv').onclick=async()=>{const u=location.origin+location.pathname+'?r='+code;try{if(navigator.share)await navigator.share({url:u});else{await navigator.clipboard.writeText(u);$('inv').textContent='Link copied ✅'}}catch(e){if(e.name!='AbortError')prompt('Copy link',u)}};
 let last=0,acc=0;
 // repeated things (windows, posts, wheels, car bodies) are one shared shape drawn many times
